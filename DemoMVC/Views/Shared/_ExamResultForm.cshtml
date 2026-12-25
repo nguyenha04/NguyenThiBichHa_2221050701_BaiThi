@@ -1,0 +1,87 @@
+@model DemoMVC.ViewModels.ExamResultFormViewModel
+
+@{
+    var students = ViewBag.Students as IReadOnlyList<DemoMVC.ViewModels.LookupOptionViewModel>
+        ?? Array.Empty<DemoMVC.ViewModels.LookupOptionViewModel>();
+    var sessions = ViewBag.ExamSessions as IReadOnlyList<DemoMVC.ViewModels.LookupOptionViewModel>
+        ?? Array.Empty<DemoMVC.ViewModels.LookupOptionViewModel>();
+    var isEdit = Model.ExamSessionId > 0;
+    var editId = ViewContext.RouteData.Values["id"]?.ToString() ?? Context.Request.Query["id"].ToString();
+    var actionUrl = isEdit
+        ? Url.Action("Edit", "ExamResults", new { id = editId })
+        : Url.Action("Create", "ExamResults");
+}
+
+<form class="modal-form" method="post" action="@actionUrl" data-ajax-form data-kind="result">
+    @Html.AntiForgeryToken()
+    <div class="validation-summary" data-validation-summary role="alert" hidden></div>
+
+    <div class="form-grid">
+        <div class="form-field form-field-wide">
+            <label class="form-label" asp-for="StudentCode">Sinh viên <span class="required-mark" aria-hidden="true">*</span></label>
+            <select class="form-select" asp-for="StudentCode" required aria-required="true">
+                <option value="">Chọn sinh viên</option>
+                @foreach (var student in students)
+                {
+                    <option value="@student.Value">@student.Text</option>
+                }
+            </select>
+            <span asp-validation-for="StudentCode" class="field-error"></span>
+        </div>
+
+        <div class="form-field form-field-wide">
+            <label class="form-label" asp-for="ExamSessionId">Đợt thi <span class="required-mark" aria-hidden="true">*</span></label>
+            <select class="form-select" asp-for="ExamSessionId" required aria-required="true">
+                <option value="">Chọn đợt thi</option>
+                @foreach (var session in sessions)
+                {
+                    <option value="@session.Value">@session.Text</option>
+                }
+            </select>
+            <span asp-validation-for="ExamSessionId" class="field-error"></span>
+            @if (sessions.Count == 0)
+            {
+                <small class="form-hint">Chưa có đợt thi. Hãy tạo đợt thi trước khi nhập kết quả.</small>
+            }
+        </div>
+
+        <div class="form-field form-field-wide">
+            <p class="form-label">Điểm kỹ năng <span class="required-mark" aria-hidden="true">*</span></p>
+            <p class="form-hint" id="scoreHelp">Chọn đợt thi để hiển thị các kỹ năng cần nhập.</p>
+        </div>
+
+        <div class="form-field score-field" data-score-field="ListeningScore" hidden>
+            <label class="form-label" asp-for="ListeningScore">Listening</label>
+            <input class="form-control" asp-for="ListeningScore" type="number" inputmode="decimal" />
+            <span asp-validation-for="ListeningScore" class="field-error"></span>
+        </div>
+        <div class="form-field score-field" data-score-field="ReadingScore" hidden>
+            <label class="form-label" asp-for="ReadingScore">Reading</label>
+            <input class="form-control" asp-for="ReadingScore" type="number" inputmode="decimal" />
+            <span asp-validation-for="ReadingScore" class="field-error"></span>
+        </div>
+        <div class="form-field score-field" data-score-field="SpeakingScore" hidden>
+            <label class="form-label" asp-for="SpeakingScore">Speaking</label>
+            <input class="form-control" asp-for="SpeakingScore" type="number" inputmode="decimal" />
+            <span asp-validation-for="SpeakingScore" class="field-error"></span>
+        </div>
+        <div class="form-field score-field" data-score-field="WritingScore" hidden>
+            <label class="form-label" asp-for="WritingScore">Writing</label>
+            <input class="form-control" asp-for="WritingScore" type="number" inputmode="decimal" />
+            <span asp-validation-for="WritingScore" class="field-error"></span>
+        </div>
+
+        <div class="form-field form-field-wide">
+            <label class="form-label" asp-for="Note">Ghi chú</label>
+            <textarea class="form-control" asp-for="Note" rows="3" maxlength="1000"></textarea>
+            <span asp-validation-for="Note" class="field-error"></span>
+        </div>
+    </div>
+
+    <div class="modal-form-actions">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-primary" disabled="@(sessions.Count == 0)">
+            @(isEdit ? "Lưu thay đổi" : "Lưu kết quả")
+        </button>
+    </div>
+</form>

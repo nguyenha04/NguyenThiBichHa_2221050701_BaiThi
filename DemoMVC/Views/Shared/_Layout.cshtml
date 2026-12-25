@@ -1,0 +1,121 @@
+﻿<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>@ViewData["Title"] · Chuẩn đầu ra ngoại ngữ</title>
+    <script>
+        (() => {
+            let theme = "light";
+            try {
+                theme = localStorage.getItem("exam-theme")
+                    || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            } catch (error) {
+                console.warn("Không thể đọc tùy chọn giao diện đã lưu.", error);
+            }
+            document.documentElement.setAttribute("data-bs-theme", theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/DemoMVC.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#mainContent">Bỏ qua điều hướng</a>
+    <header class="app-header">
+        <nav class="navbar navbar-expand-lg app-navbar" aria-label="Điều hướng chính">
+            <div class="container app-nav-inner">
+                <a class="navbar-brand app-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark" aria-hidden="true">N</span>
+                    <span>Chuẩn đầu ra <span class="brand-light">ngoại ngữ</span></span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation"
+                        aria-controls="mainNavigation" aria-expanded="false" aria-label="Mở hoặc đóng menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNavigation">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index"
+                               aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "page" : null)">
+                                Kết quả thi
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="ExamSessions" asp-action="Index"
+                               aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "ExamSessions" ? "page" : null)">
+                                Đợt thi
+                            </a>
+                        </li>
+                    </ul>
+                    <button class="btn btn-theme-toggle" type="button" id="themeToggle"
+                            aria-label="Chuyển chế độ sáng hoặc tối" aria-pressed="false">
+                        <span class="theme-icon" aria-hidden="true">◐</span>
+                        <span class="theme-label">Giao diện</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="mainContent" class="container app-main" role="main">
+        @RenderBody()
+    </main>
+
+    <footer class="app-footer">
+        <div class="container footer-inner">
+            <span>Quản lý chuẩn đầu ra ngoại ngữ</span>
+            <span>TOEIC · IELTS · VSTEP</span>
+        </div>
+    </footer>
+
+    <div class="modal fade" id="formModal" tabindex="-1" aria-labelledby="formModalTitle"
+         aria-describedby="formModalDescription" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+            <div class="modal-content app-modal">
+                <div class="modal-header">
+                    <div>
+                        <h2 class="modal-title fs-5" id="formModalTitle">Thông tin</h2>
+                        <p class="modal-subtitle" id="formModalDescription">Nhập thông tin và kiểm tra trước khi lưu.</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body" id="formModalBody" aria-live="polite">
+                    <p class="muted-copy">Chọn một thao tác để tải biểu mẫu.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle"
+         aria-describedby="deleteModalDescription" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content app-modal">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="deleteModalTitle">Xác nhận xóa</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="deleteModalDescription">Bạn có chắc muốn xóa mục này? Thao tác không thể hoàn tác.</p>
+                    <div class="validation-summary" id="deleteError" role="alert" hidden></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-danger" id="confirmDelete">Xóa</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"
+         aria-live="polite" aria-atomic="false"></div>
+    <form id="antiForgeryTokenSource" hidden>
+        @Html.AntiForgeryToken()
+    </form>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

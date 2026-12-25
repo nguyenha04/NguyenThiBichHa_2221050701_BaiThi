@@ -1,0 +1,229 @@
+@model DemoMVC.ViewModels.ExamResultListViewModel
+
+@{
+    ViewData["Title"] = "Kết quả thi";
+    var totalPages = Math.Max(1, (int)Math.Ceiling(Model.TotalRecords / (double)Model.PageSize));
+}
+
+<section id="resultsDashboard"
+         class="page-shell"
+         data-search-url="@Url.Action("Search", "ExamResults")"
+         data-create-url="@Url.Action("CreateForm", "ExamResults")"
+         data-edit-url="@Url.Action("EditForm", "ExamResults")"
+         data-delete-url="@Url.Action("Delete", "ExamResults")"
+         data-session-list-url="@Url.Action("List", "ExamSessions")"
+         data-page="@Model.Page"
+         data-page-size="@Model.PageSize"
+         aria-labelledby="pageTitle">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">QUẢN LÝ ĐÀO TẠO</p>
+            <h1 id="pageTitle">Kết quả thi chuẩn đầu ra</h1>
+            <p class="page-description">Theo dõi kết quả TOEIC, IELTS và VSTEP theo từng đợt thi.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-outline-secondary" asp-controller="ExamSessions" asp-action="Index">
+                Quản lý đợt thi
+            </a>
+            <button type="button"
+                    class="btn btn-primary"
+                    data-open-modal
+                    data-url="@Url.Action("CreateForm", "ExamResults")"
+                    data-modal-title="Thêm kết quả thi">
+                <span aria-hidden="true">＋</span> Thêm kết quả
+            </button>
+        </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="Thống kê kết quả thi" aria-live="polite">
+        <article class="kpi-card">
+            <p class="kpi-label">Tổng bản ghi</p>
+            <p class="kpi-value tabular-nums" id="kpiTotal">@Model.TotalRecords</p>
+            <p class="kpi-caption">Theo bộ lọc hiện tại</p>
+        </article>
+        <article class="kpi-card">
+            <p class="kpi-label">Tỷ lệ đạt</p>
+            <p class="kpi-value tabular-nums" id="kpiPassRate">@Model.PassRate.ToString("0.#")%</p>
+            <p class="kpi-caption">Theo bộ lọc hiện tại</p>
+        </article>
+        <article class="kpi-card">
+            <p class="kpi-label">Điểm trung bình</p>
+            <p class="kpi-value tabular-nums" id="kpiAverage">@Model.AverageScore.ToString("0.##")</p>
+            <p class="kpi-caption">Tổng điểm các bài thi</p>
+        </article>
+        <article class="kpi-card kpi-split">
+            <p class="kpi-label">Đạt / Chưa đạt</p>
+            <p class="kpi-value tabular-nums">
+                <span class="text-pass" id="kpiPassed">@Model.PassedCount</span>
+                <span class="kpi-divider" aria-hidden="true">/</span>
+                <span class="text-fail" id="kpiFailed">@Model.FailedCount</span>
+            </p>
+            <p class="kpi-caption">Kết quả theo bộ lọc</p>
+        </article>
+    </section>
+
+    <section class="content-card" aria-labelledby="resultsHeading">
+        <div class="content-card-header">
+            <div>
+                <h2 id="resultsHeading">Danh sách kết quả</h2>
+                <p class="muted-copy">Tìm theo mã sinh viên hoặc họ tên, sau đó kết hợp bộ lọc.</p>
+            </div>
+            <span class="record-count tabular-nums" id="resultCountLabel">@Model.TotalRecords bản ghi</span>
+        </div>
+
+        <form id="resultFilters" class="filter-grid" role="search">
+            <div class="filter-search">
+                <label class="form-label" for="searchTerm">Tìm sinh viên</label>
+                <input class="form-control"
+                       type="search"
+                       id="searchTerm"
+                       name="searchTerm"
+                       value="@Model.SearchTerm"
+                       maxlength="150"
+                       placeholder="Mã SV hoặc họ tên"
+                       autocomplete="off"
+                       aria-label="Tìm theo mã sinh viên hoặc họ tên" />
+            </div>
+            <div>
+                <label class="form-label" for="examSessionId">Đợt thi</label>
+                <select class="form-select" id="examSessionId" name="examSessionId" asp-items="Model.ExamSessions">
+                    <option value="">Tất cả đợt thi</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="isPassed">Trạng thái</label>
+                <select class="form-select" id="isPassed" name="isPassed">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="true" selected="@(Model.IsPassed == true)">Đạt</option>
+                    <option value="false" selected="@(Model.IsPassed == false)">Chưa đạt</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button class="btn btn-outline-secondary" type="submit">Lọc</button>
+                <button class="btn btn-link" id="resetFilters" type="button" data-reset-filters>Đặt lại</button>
+            </div>
+        </form>
+
+        <div id="resultsLoading" class="skeleton-list" role="status" aria-live="polite"
+             aria-label="Đang tải kết quả thi" hidden>
+            @for (var index = 0; index < 5; index++)
+            {
+                <div class="skeleton-row" aria-hidden="true">
+                    <span class="skeleton skeleton-short"></span>
+                    <span class="skeleton skeleton-medium"></span>
+                    <span class="skeleton skeleton-long"></span>
+                    <span class="skeleton skeleton-short"></span>
+                </div>
+            }
+        </div>
+
+        <div class="table-wrap" id="resultsTableWrap" role="region" aria-label="Bảng kết quả thi"
+             tabindex="0" aria-busy="false">
+            <table class="table data-table" id="resultsTable">
+                <caption class="visually-hidden">Kết quả thi theo bộ lọc hiện tại</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Sinh viên</th>
+                        <th scope="col">Đợt thi</th>
+                        <th scope="col">Chứng chỉ</th>
+                        <th scope="col" class="text-end">Tổng điểm</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody id="resultsBody">
+                    @foreach (var result in Model.Results)
+                    {
+                        <tr>
+                            <td data-label="Sinh viên">
+                                <span class="student-name">@result.StudentName</span>
+                                <span class="student-meta">
+                                    @result.StudentCode
+                                    @if (!string.IsNullOrWhiteSpace(result.ClassName))
+                                    {
+                                        <text> · @result.ClassName</text>
+                                    }
+                                </span>
+                            </td>
+                            <td data-label="Đợt thi">@result.SessionName</td>
+                            <td data-label="Chứng chỉ"><span class="certificate-tag">@result.CertificateType</span></td>
+                            <td data-label="Tổng điểm" class="text-end tabular-nums">@(result.TotalScore?.ToString("0.##") ?? "—")</td>
+                            <td data-label="Trạng thái">
+                                <span class="status-pill @(result.IsPassed ? "status-pass" : "status-fail")">
+                                    @(result.IsPassed ? "Đạt" : "Chưa đạt")
+                                </span>
+                            </td>
+                            <td data-label="Thao tác" class="row-actions">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        data-open-modal
+                                        data-url="@Url.Action("EditForm", "ExamResults", new { id = result.Id })"
+                                        data-modal-title="Sửa kết quả thi">
+                                    Sửa<span class="visually-hidden"> kết quả của @result.StudentName</span>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-sm btn-quiet-danger"
+                                        data-confirm-delete
+                                        data-delete-url="@Url.Action("Delete", "ExamResults", new { id = result.Id })"
+                                        data-delete-label="kết quả của @result.StudentName">
+                                    Xóa<span class="visually-hidden"> kết quả của @result.StudentName</span>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Results.Count == 0)
+                    {
+                        <tr class="empty-row">
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <span class="empty-icon" aria-hidden="true">⌕</span>
+                                    <h3>Chưa có kết quả phù hợp</h3>
+                                    <p>Thử thay đổi bộ lọc hoặc tạo kết quả thi đầu tiên.</p>
+                                    <button type="button"
+                                            class="btn btn-primary"
+                                            data-open-modal
+                                            data-url="@Url.Action("CreateForm", "ExamResults")"
+                                            data-modal-title="Thêm kết quả thi">
+                                        Thêm kết quả thi
+                                    </button>
+                                    <button type="button" class="btn btn-link" data-reset-filters>
+                                        Xóa bộ lọc
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <footer class="table-footer">
+            <p class="muted-copy" id="pageSummary" aria-live="polite">
+                Trang @Model.Page / @totalPages
+            </p>
+            <nav class="pagination-controls" aria-label="Phân trang kết quả">
+                <button class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        data-results-page="1"
+                        disabled="@(Model.Page <= 1)"
+                        aria-label="Trang đầu">«</button>
+                <button class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        data-results-page="@(Model.Page - 1)"
+                        disabled="@(Model.Page <= 1)"
+                        aria-label="Trang trước">‹</button>
+                <span class="page-indicator tabular-nums" id="currentPage">@Model.Page</span>
+                <button class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        data-results-page="@(Model.Page + 1)"
+                        disabled="@(Model.Page >= totalPages)"
+                        aria-label="Trang sau">›</button>
+                <button class="btn btn-sm btn-outline-secondary"
+                        type="button"
+                        data-results-page="@totalPages"
+                        disabled="@(Model.Page >= totalPages)"
+                        aria-label="Trang cuối">»</button>
+            </nav>
+        </footer>
+    </section>
+</section>

@@ -1,0 +1,118 @@
+@model IReadOnlyList<DemoMVC.ViewModels.ExamSessionRowViewModel>
+
+@{
+    ViewData["Title"] = "Đợt thi";
+}
+
+<section id="sessionsPage"
+         class="page-shell"
+         data-list-url="@Url.Action("List", "ExamSessions")"
+         data-create-url="@Url.Action("CreateForm", "ExamSessions")"
+         data-edit-url="@Url.Action("EditForm", "ExamSessions")"
+         data-delete-url="@Url.Action("Delete", "ExamSessions")"
+         aria-labelledby="sessionsTitle">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">CẤU HÌNH KỲ THI</p>
+            <h1 id="sessionsTitle">Đợt thi</h1>
+            <p class="page-description">Quản lý loại chứng chỉ, ngày thi và ngưỡng điểm đạt.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Kết quả thi</a>
+            <button type="button"
+                    class="btn btn-primary"
+                    data-open-modal
+                    data-url="@Url.Action("CreateForm", "ExamSessions")"
+                    data-modal-title="Thêm đợt thi">
+                <span aria-hidden="true">＋</span> Thêm đợt thi
+            </button>
+        </div>
+    </header>
+
+    <section class="content-card" aria-labelledby="sessionListHeading">
+        <div class="content-card-header">
+            <div>
+                <h2 id="sessionListHeading">Danh sách đợt thi</h2>
+                <p class="muted-copy">Đợt thi có kết quả sẽ không thể xóa.</p>
+            </div>
+            <span class="record-count tabular-nums" id="sessionCount">@Model.Count đợt thi</span>
+        </div>
+
+        <div id="sessionLoading" class="skeleton-list" role="status" aria-live="polite"
+             aria-label="Đang tải danh sách đợt thi" hidden>
+            @for (var index = 0; index < 4; index++)
+            {
+                <div class="skeleton-row" aria-hidden="true">
+                    <span class="skeleton skeleton-short"></span>
+                    <span class="skeleton skeleton-medium"></span>
+                    <span class="skeleton skeleton-long"></span>
+                    <span class="skeleton skeleton-short"></span>
+                </div>
+            }
+        </div>
+
+        <div class="table-wrap" id="sessionsTableWrap" role="region" aria-label="Bảng đợt thi"
+             tabindex="0" aria-busy="false">
+            <table class="table data-table">
+                <caption class="visually-hidden">Danh sách đợt thi và ngưỡng đạt</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Tên đợt thi</th>
+                        <th scope="col">Ngày thi</th>
+                        <th scope="col">Chứng chỉ</th>
+                        <th scope="col" class="text-end">Ngưỡng đạt</th>
+                        <th scope="col" class="text-end">Số kết quả</th>
+                        <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody id="sessionsBody">
+                    @foreach (var session in Model)
+                    {
+                        <tr>
+                            <td data-label="Tên đợt thi"><span class="student-name">@session.SessionName</span></td>
+                            <td data-label="Ngày thi" class="tabular-nums">@session.ExamDate.ToString("dd/MM/yyyy")</td>
+                            <td data-label="Chứng chỉ"><span class="certificate-tag">@session.CertificateType</span></td>
+                            <td data-label="Ngưỡng đạt" class="text-end tabular-nums">@session.PassingScore.ToString("0.##")</td>
+                            <td data-label="Số kết quả" class="text-end tabular-nums">@session.ResultCount</td>
+                            <td data-label="Thao tác" class="row-actions">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        data-open-modal
+                                        data-url="@Url.Action("EditForm", "ExamSessions", new { id = session.Id })"
+                                        data-modal-title="Sửa đợt thi">
+                                    Sửa<span class="visually-hidden"> @session.SessionName</span>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-sm btn-quiet-danger"
+                                        data-confirm-delete
+                                        data-delete-url="@Url.Action("Delete", "ExamSessions", new { id = session.Id })"
+                                        data-delete-label="đợt thi @session.SessionName">
+                                    Xóa<span class="visually-hidden"> @session.SessionName</span>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Count == 0)
+                    {
+                        <tr class="empty-row">
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <span class="empty-icon" aria-hidden="true">◷</span>
+                                    <h3>Chưa có đợt thi</h3>
+                                    <p>Tạo đợt thi trước khi nhập kết quả cho sinh viên.</p>
+                                    <button type="button"
+                                            class="btn btn-primary"
+                                            data-open-modal
+                                            data-url="@Url.Action("CreateForm", "ExamSessions")"
+                                            data-modal-title="Thêm đợt thi">
+                                        Tạo đợt thi đầu tiên
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>

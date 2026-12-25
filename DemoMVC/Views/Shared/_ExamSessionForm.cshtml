@@ -1,0 +1,66 @@
+@model DemoMVC.ViewModels.ExamSessionFormViewModel
+
+@{
+    var isEdit = Model.Id > 0;
+    var actionUrl = isEdit
+        ? Url.Action("Edit", "ExamSessions", new { id = Model.Id })
+        : Url.Action("Create", "ExamSessions");
+}
+
+<form class="modal-form" method="post" action="@actionUrl" data-ajax-form data-kind="session">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <div class="validation-summary" data-validation-summary role="alert" hidden></div>
+
+    <div class="form-grid">
+        <div class="form-field form-field-wide">
+            <label class="form-label" asp-for="SessionName">Tên đợt thi <span class="required-mark" aria-hidden="true">*</span></label>
+            <input class="form-control"
+                   asp-for="SessionName"
+                   maxlength="150"
+                   autocomplete="off"
+                   required
+                   aria-required="true" />
+            <span asp-validation-for="SessionName" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label class="form-label" asp-for="ExamDate">Ngày thi <span class="required-mark" aria-hidden="true">*</span></label>
+            <input class="form-control"
+                   asp-for="ExamDate"
+                   type="date"
+                   required
+                   aria-required="true" />
+            <span asp-validation-for="ExamDate" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label class="form-label" asp-for="CertificateType">Chứng chỉ <span class="required-mark" aria-hidden="true">*</span></label>
+            <select class="form-select" asp-for="CertificateType" required aria-required="true">
+                <option value="TOEIC">TOEIC</option>
+                <option value="IELTS">IELTS</option>
+                <option value="VSTEP">VSTEP</option>
+            </select>
+            <span asp-validation-for="CertificateType" class="field-error"></span>
+        </div>
+
+        <div class="form-field">
+            <label class="form-label" asp-for="PassingScore">Ngưỡng điểm đạt <span class="required-mark" aria-hidden="true">*</span></label>
+            <input class="form-control"
+                   asp-for="PassingScore"
+                   type="number"
+                   min="0"
+                   step="0.01"
+                   inputmode="decimal"
+                   required
+                   aria-required="true" />
+            <span asp-validation-for="PassingScore" class="field-error"></span>
+            <small class="form-hint" id="passingScoreHint">TOEIC: tối đa 990</small>
+        </div>
+    </div>
+
+    <div class="modal-form-actions">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-primary">@(isEdit ? "Lưu thay đổi" : "Tạo đợt thi")</button>
+    </div>
+</form>
